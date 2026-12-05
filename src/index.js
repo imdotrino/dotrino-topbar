@@ -177,6 +177,8 @@ const T = {
       rejected: 'Este aparato ya no puede guardar en tu bóveda',
       rejectedDetail: 'Lo que hagas aquí no se respalda. Vuelve a enlazarlo para no perderlo.',
       expiredDetail: 'Su permiso para guardar en tu bóveda caducó.',
+      noPermission: 'Tu bóveda no le da permiso a este aparato',
+      noPermissionDetail: 'Este aparato está enlazado, pero le falta el permiso que necesita. Dáselo en los aparatos de tu bóveda.',
       revoked: 'Este aparato ya no pertenece a la cuenta',
       error: 'No se pudo copiar a tu bóveda',
       pending: (/** @type {number} */ n) => n === 1 ? '1 cambio sin respaldar' : `${n} cambios sin respaldar`,
@@ -217,6 +219,8 @@ const T = {
       rejected: 'This device can no longer save to your vault',
       rejectedDetail: 'What you do here is not backed up. Link it again so you do not lose it.',
       expiredDetail: 'Its permission to save to your vault expired.',
+      noPermission: 'Your vault does not give this device permission',
+      noPermissionDetail: 'This device is linked, but it lacks the permission it needs. Give it that permission in your vault devices.',
       revoked: 'This device no longer belongs to the account',
       error: 'Could not copy to your vault',
       pending: (/** @type {number} */ n) => n === 1 ? '1 change not backed up' : `${n} changes not backed up`,
@@ -323,6 +327,13 @@ function backupLevel (s) {
 /** «Rechazado» es distinto de «no contesta»: uno se arregla enlazando, el otro esperando. */
 /** @param {BackupStatus | null | undefined} s */
 const isRejected = (s) => s?.state === 'error' && s.error?.code === 'unauthorized'
+/**
+ * Enlazado, pero sin el PERMISO que hace falta (p. ej. el gestor sin `passwords`). Es un
+ * rechazo que NO se arregla volviendo a enlazar: se arregla dándole el permiso en la
+ * bóveda. Por eso tiene su propio texto y no enseña «Volver a enlazar».
+ * @param {BackupStatus | null | undefined} s
+ */
+const lacksPermission = (s) => isRejected(s) && s?.error?.reason === 'no-permission'
 
 /**
  * LOS CLIENTES DEL TRANSPORTE DE ESTA PÁGINA. Los apunta `@dotrino/proxy-client` (≥ 0.28.0)
@@ -628,6 +639,7 @@ class DotrinoTopbar extends HTMLElement {
     if (s?.state === 'waiting') return b.asleep
     if (level === 'busy') return s?.state === 'syncing' ? b.syncing : b.saving
     if (s?.state === 'off' && s.reason === 'revoked') return b.revoked
+    if (lacksPermission(s)) return b.noPermission
     if (isRejected(s)) return b.rejected
     return b.error
   }
@@ -645,6 +657,7 @@ class DotrinoTopbar extends HTMLElement {
     const b = t.backup
     const details = []
     if (level === 'local') details.push(b.localDetail)
+    else if (lacksPermission(s)) details.push(b.noPermissionDetail)
     else if (isRejected(s)) {
       // El motivo, si la bóveda lo dio (identity ≥ 0.107.2 + store ≥ 0.12.1): «caducó» se
       // arregla enlazando, y decirlo ahorra adivinar.
@@ -658,7 +671,7 @@ class DotrinoTopbar extends HTMLElement {
     if (level !== 'local' && s.lastSyncAt) {
       details.push(b.last + new Date(s.lastSyncAt).toLocaleString(this._lang === 'en' ? 'en-US' : 'es-EC', { dateStyle: 'short', timeStyle: 'short' }))
     }
-    const relink = level === 'local' || isRejected(s) || (s.state === 'off' && s.reason === 'revoked')
+    const relink = level === 'local' || (isRejected(s) && !lacksPermission(s)) || (s.state === 'off' && s.reason === 'revoked')
     const action = relink
       ? `<a class="item action"${this._profileTarget} href="${esc(this._profileVaultHref)}" data-testid="backup-relink">${esc(level === 'local' ? b.link : b.relink)}</a>`
       : level === 'bad' || s.state === 'waiting'
