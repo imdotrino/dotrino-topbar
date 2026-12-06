@@ -674,9 +674,9 @@ class DotrinoTopbar extends HTMLElement {
     const relink = level === 'local' || (isRejected(s) && !lacksPermission(s)) || (s.state === 'off' && s.reason === 'revoked')
     const action = relink
       ? `<a class="item action"${this._profileTarget} href="${esc(this._profileVaultHref)}" data-testid="backup-relink">${esc(level === 'local' ? b.link : b.relink)}</a>`
-      : level === 'bad' || s.state === 'waiting'
-        ? `<button class="item action" type="button" data-backup-retry="1" data-testid="backup-retry">${esc(s.state === 'waiting' ? b.syncNow : b.retry)}</button>`
-        : ''
+      // «Sincronizar ahora» siempre que haya bóveda (0.19.0): un cambio hecho en otro aparato
+      // llega en la próxima pasada, y quien lo está esperando no tiene por qué esperarla.
+      : `<button class="item action" type="button" data-backup-retry="1" data-testid="backup-retry"${s.state === 'syncing' ? ' disabled' : ''}>${esc(level === 'bad' ? b.retry : b.syncNow)}</button>`
     return `<div class="backup ${level}" data-testid="backup-status" data-backup="${level}">` +
       `<div class="backup-head"><i class="backup-dot ${level}" aria-hidden="true"></i><span>${esc(this._backupTitle(s, t))}</span></div>` +
       details.map((d) => `<small>${esc(d)}</small>`).join('') + action + '</div>'

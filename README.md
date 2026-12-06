@@ -100,7 +100,10 @@ botón de perfil lleva un punto con el estado del respaldo en la bóveda:
 | rojo | no se respalda: la bóveda rechaza a este aparato, lo echaron, o falla la copia |
 
 Al abrir el menú, arriba sale qué pasa, cuántos cambios faltan y la única acción que lo
-arregla («Volver a enlazar» o «Reintentar»).
+arregla («Volver a enlazar» o «Reintentar»). Con bóveda, el botón está siempre (desde 0.19.0):
+«Sincronizar ahora» trae en el momento lo que cambiaste en otro aparato, sin esperar a la
+próxima pasada. La app que muestra esos datos escucha `store.on('vault', e => e.changed)` para
+repintar.
 
 ```js
 const store = await Store.connect({ identity })
