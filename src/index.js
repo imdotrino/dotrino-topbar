@@ -432,6 +432,11 @@ const NET_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M7 4v14" /><path d="M3.5 14.5 7 18l3.5-3.5" /><path d="M17 20V6" /><path d="M13.5 9.5 17 6l3.5 3.5" /></svg>`
 
+/* Sincronizar: dos flechas en círculo. Gira mientras sincroniza. */
+const SYNC_SVG = `<svg class="sync-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" /><path d="M4 3v5h5" /><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" /><path d="M20 21v-5h-5" /></svg>`
+
 /* Sol y luna: el icono enseña A DÓNDE lleva el botón (en oscuro, el sol). */
 const SUN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -676,7 +681,7 @@ class DotrinoTopbar extends HTMLElement {
       ? `<a class="item action"${this._profileTarget} href="${esc(this._profileVaultHref)}" data-testid="backup-relink">${esc(level === 'local' ? b.link : b.relink)}</a>`
       // «Sincronizar ahora» siempre que haya bóveda (0.19.0): un cambio hecho en otro aparato
       // llega en la próxima pasada, y quien lo está esperando no tiene por qué esperarla.
-      : `<button class="item action" type="button" data-backup-retry="1" data-testid="backup-retry"${s.state === 'syncing' ? ' disabled' : ''}>${esc(level === 'bad' ? b.retry : b.syncNow)}</button>`
+      : `<button class="item action" type="button" data-backup-retry="1" data-testid="backup-retry"${s.state === 'syncing' ? ' disabled' : ''}>${SYNC_SVG}<span>${esc(level === 'bad' ? b.retry : b.syncNow)}</span></button>`
     return `<div class="backup ${level}" data-testid="backup-status" data-backup="${level}">` +
       `<div class="backup-head"><i class="backup-dot ${level}" aria-hidden="true"></i><span>${esc(this._backupTitle(s, t))}</span></div>` +
       details.map((d) => `<small>${esc(d)}</small>`).join('') + action + '</div>'
@@ -1191,6 +1196,10 @@ class DotrinoTopbar extends HTMLElement {
         }
         .prof-menu .item:hover, .prof-menu .item:focus-visible { background: var(--dt-bg-2, #17263c); }
         .prof-menu .item[aria-current="true"] { color: var(--dt-accent, #9cc4ff); font-weight: 600; }
+        .prof-menu .item .sync-ico { width: 16px; height: 16px; flex: 0 0 auto; }
+        .prof-menu .item[disabled] .sync-ico { animation: dt-sync-spin 1s linear infinite; }
+        @keyframes dt-sync-spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .prof-menu .item[disabled] .sync-ico { animation: none; } }
         .prof-menu .item img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
         .prof-menu .item span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .prof-menu .item .note { display: block; font-size: 11px; font-weight: 400; color: var(--dt-muted, #8ea0b8); overflow: hidden; text-overflow: ellipsis; }
