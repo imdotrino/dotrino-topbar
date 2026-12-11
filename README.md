@@ -16,9 +16,9 @@ con la **segunda fila de acciones en móvil**, `env(safe-area-inset-*)`, Shadow
 DOM (sin JS de terceros ni cookies) y estética oscura tematizable. Reúne las tres
 piezas compartidas para que la app importe **una sola cosa**:
 
-- **[`@dotrino/nav`](https://www.npmjs.com/package/@dotrino/nav)** → chevron de
+- **`@dotrino/nav`** → chevron de
   volver + captura del botón físico Android / gesto iOS / atrás del navegador.
-- **[`@dotrino/support`](https://www.npmjs.com/package/@dotrino/support)** →
+- **`@dotrino/support`** →
   moneda de soporte/donación.
 - Botón de **perfil** (atributo `profile`), en **toda** página: también la portada de un
   servicio o de una extensión. Abre un menú con los enlaces a `profile.dotrino.com`
@@ -70,7 +70,7 @@ import '@dotrino/topbar'
 | `home` | fallback de "volver" (default `https://dotrino.com`) |
 | `no-back` | oculta el chevron de volver |
 | `no-lang` | oculta el toggle de idioma |
-| `theme` | muestra el **sol/luna** que elige claro u oscuro con [`@dotrino/theme`](https://www.npmjs.com/package/@dotrino/theme) (la app importa `@dotrino/theme/theme.css`). Sin elección, sigue al sistema; emite `dotrino-theme` |
+| `theme` | muestra el **sol/luna** que elige claro u oscuro con `@dotrino/theme` (la app importa `@dotrino/theme/theme.css`). Sin elección, sigue al sistema; emite `dotrino-theme` |
 | `profile` | muestra el botón de perfil (§6.1). Funciona sin `.identity`: el menú sale con los enlaces y sin la lista de perfiles |
 | `profile-href` | a dónde lleva «Abrir mi perfil» (default `https://profile.dotrino.com/`) |
 | `profile-new-href` | ídem para «Crear perfil» |
