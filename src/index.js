@@ -152,7 +152,7 @@ const T = {
   es: {
     profile: 'Mi perfil', back: 'Volver', profiles: 'Tus perfiles', newProfile: 'Crear perfil',
     adoptProfile: 'Adoptar un perfil', openProfile: 'Abrir mi perfil', unnamedProfile: 'Perfil sin nombre',
-    login: 'Iniciar sesión', logout: 'Salir', onlyHere: 'solo en esta pestaña',
+    login: 'Iniciar sesión', logout: 'Salir', onlyHere: 'solo en esta pestaña', waiting: 'Tiene mensajes sin leer', waitingOther: 'otra cuenta tiene mensajes sin leer',
     theme: { toLight: 'Tema claro', toDark: 'Tema oscuro' },
     net: {
       button: 'Estadísticas de red', title: 'Estadísticas de red', close: 'Cerrar', copy: 'Copiar', copied: 'Copiado',
@@ -194,7 +194,7 @@ const T = {
   en: {
     profile: 'My profile', back: 'Back', profiles: 'Your profiles', newProfile: 'Create profile',
     adoptProfile: 'Adopt a profile', openProfile: 'Open my profile', unnamedProfile: 'Unnamed profile',
-    login: 'Sign in', logout: 'Sign out', onlyHere: 'this tab only',
+    login: 'Sign in', logout: 'Sign out', onlyHere: 'this tab only', waiting: 'Has unread messages', waitingOther: 'another account has unread messages',
     theme: { toLight: 'Light theme', toDark: 'Dark theme' },
     net: {
       button: 'Network stats', title: 'Network stats', close: 'Close', copy: 'Copy', copied: 'Copied',
@@ -581,7 +581,7 @@ class DotrinoTopbar extends HTMLElement {
     v = v || null
     if (v === this._identity) return // evita re-render redundante (la app re-setea el mismo objeto)
     this._identity = v; this._provider = null
-    if (this.shadowRoot) this._refreshButtonAvatar()
+    if (this.shadowRoot) { this._refreshButtonAvatar(); if (this._waiting?.size) this._paintWaiting() }
   }
   get reputation () { return this._reputation || null }
   /** @param {unknown} v */
@@ -600,6 +600,41 @@ class DotrinoTopbar extends HTMLElement {
     this._offStore?.(); this._offStore = null
     this._store = v
     if (v && typeof v.on === 'function') this._offStore = v.on('vault', () => this._paintBackup())
+    this._paintBackup()
+  }
+
+  /**
+   * LAS CUENTAS CON ALGO SIN LEER (dueño, 2026-12-11), por el id que da `listProfiles()`. Cada una
+   * lleva un círculo en el menú, y el avatar lleva otro si es de una cuenta que no es la abierta: lo
+   * de la abierta ya se ve en la app. Qué cuenta tiene algo lo sabe la app; la barra solo lo enseña.
+   */
+  get waiting () { return [...(this._waiting || [])] }
+  /** @param {Iterable<string> | null | undefined} v */
+  set waiting (v) {
+    const next = new Set(v || [])
+    const now = this._waiting || new Set()
+    if (next.size === now.size && [...next].every((id) => now.has(id))) return
+    this._waiting = next
+    this._paintWaiting()
+  }
+
+  async _paintWaiting () {
+    const waiting = this._waiting || new Set()
+    const root = this._root
+    if (!root) return
+    root.querySelectorAll('.prof-menu [data-profile]').forEach((row) => {
+      const dot = /** @type {HTMLElement | null} */ (row.querySelector('.wait-dot'))
+      if (dot) dot.hidden = !waiting.has(row.getAttribute('data-profile') || '')
+    })
+    let other = false
+    if (waiting.size && typeof this._identity?.listProfiles === 'function') {
+      // Solo cuentas que este navegador tiene: una que ya se quitó no deja el círculo puesto.
+      try { other = (await this._identity.listProfiles()).some((p) => !p.current && waiting.has(p.id)) } catch (e) { console.warn('[dotrino-topbar] profiles:', e) }
+    }
+    if (waiting !== (this._waiting || waiting)) return   // cambió mientras se leían los perfiles
+    const dot = /** @type {HTMLElement | null} */ (this._root.querySelector('.profile-wrap > .wait-dot'))
+    if (dot) dot.hidden = !other
+    this._waitingOther = other
     this._paintBackup()
   }
 
@@ -623,7 +658,7 @@ class DotrinoTopbar extends HTMLElement {
     }
     const btn = root.querySelector('.profile')
     if (btn) {
-      const label = level ? `${t.profile} · ${this._backupTitle(s, t)}` : t.profile
+      const label = [t.profile, level ? this._backupTitle(s, t) : '', this._waitingOther ? t.waitingOther : ''].filter(Boolean).join(' · ')
       btn.setAttribute('title', label); btn.setAttribute('aria-label', label)
     }
     const row = root.querySelector('.prof-menu .backup')
@@ -836,9 +871,10 @@ class DotrinoTopbar extends HTMLElement {
         // además que vive solo en esta pestaña: es lo que explica que no esté en las demás
         // y que al cerrar no quede nada.
         const note = p.login ? `<small class="note">${esc(p.login.address)}${p.login.volatile ? ' · ' + esc(t.onlyHere) : ''}</small>` : ''
+        const dot = `<i class="wait-dot" data-testid="profile-waiting" role="img" aria-label="${esc(t.waiting)}" title="${esc(t.waiting)}"${this._waiting?.has(p.id) ? '' : ' hidden'}></i>`
         return p.current
-          ? `<div class="item" aria-current="true"><img src="${esc(img)}" alt="" /><span>${esc(label)}${note}</span><span class="mark" aria-hidden="true">✓</span></div>`
-          : `<button class="item" type="button" data-switch="${esc(p.id)}"><img src="${esc(img)}" alt="" /><span>${esc(label)}${note}</span></button>`
+          ? `<div class="item" data-profile="${esc(p.id)}" aria-current="true"><img src="${esc(img)}" alt="" /><span>${esc(label)}${note}</span>${dot}<span class="mark" aria-hidden="true">✓</span></div>`
+          : `<button class="item" type="button" data-profile="${esc(p.id)}" data-switch="${esc(p.id)}"><img src="${esc(img)}" alt="" /><span>${esc(label)}${note}</span>${dot}</button>`
       }).join('')
       // SALIR solo aparece cuando hay de dónde salir: la cuenta activa se abrió con una
       // contraseña. Para las demás no existe — de una cuenta tuya no se «sale».
@@ -1094,6 +1130,7 @@ class DotrinoTopbar extends HTMLElement {
         aria-haspopup="true" aria-expanded="false">
         ${avatar ? `<img src="${avatar}" alt="" />` : PROFILE_SVG}</button>
       <i class="backup-dot" part="backup-dot" data-testid="backup-dot" aria-hidden="true" hidden></i>
+      <i class="wait-dot" part="wait-dot" data-testid="wait-dot" aria-hidden="true"${this._waitingOther ? '' : ' hidden'}></i>
       <div class="prof-menu" part="profile-menu" data-testid="profile-menu" hidden></div>
     </div>` : ''
 
@@ -1217,6 +1254,16 @@ class DotrinoTopbar extends HTMLElement {
         .backup-dot[hidden] { display: none; }
         .profile-wrap > .backup-dot {
           position: absolute; right: -1px; bottom: -1px; pointer-events: none;
+          border: 2px solid var(--dotrino-topbar-dot-ring, #141028);
+        }
+        /* Mensajes sin leer en una cuenta: arriba, que abajo va el respaldo. */
+        .wait-dot {
+          width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: 0 0 auto; box-sizing: border-box;
+          background: var(--dotrino-topbar-waiting, var(--dt-accent, #9cc4ff));
+        }
+        .wait-dot[hidden] { display: none; }
+        .profile-wrap > .wait-dot {
+          position: absolute; right: -2px; top: -2px; width: 13px; height: 13px; pointer-events: none;
           border: 2px solid var(--dotrino-topbar-dot-ring, #141028);
         }
         .backup-dot.ok { background: var(--dotrino-topbar-ok, #22c55e); }

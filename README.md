@@ -87,6 +87,12 @@ import '@dotrino/topbar'
 | `no-support` | oculta la moneda de support |
 | `no-net` | oculta el botón de estadísticas de red |
 
+## Cuentas con mensajes sin leer (`.waiting`)
+
+`topbar.waiting = ['p1a2b3c4']` (el `id` de `identity.listProfiles()`) pone un círculo en esas
+cuentas del menú, y otro en el avatar si alguna no es la abierta. Qué cuenta tiene algo lo sabe la
+app; con Web Push, `waitingAccounts()` de `@dotrino/proxy-client` dice a cuáles les sonó el timbre.
+
 ## El estado del respaldo (`.store`)
 
 Pásale a la barra el almacén de la app (`@dotrino/store` ≥ 0.11, ya conectado) y el

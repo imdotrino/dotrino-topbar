@@ -32,6 +32,12 @@ export class DotrinoTopbar extends HTMLElement {
    * cómo arreglarlo.
    */
   store: any
+  /**
+   * Las cuentas con algo sin leer, por el `id` que da `identity.listProfiles()` (0.20.0): un círculo
+   * en cada una del menú, y otro en el avatar si alguna no es la abierta.
+   */
+  get waiting(): string[]
+  set waiting(ids: Iterable<string> | null | undefined)
   /** CSS vars --ccp-* para tematizar la tarjeta de perfil (opcional). */
   profileTheme: Record<string, string> | null
   /** Lleva a la página del perfil propio (`profile.dotrino.com` o `profile-href`). */
