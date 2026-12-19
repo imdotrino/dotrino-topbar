@@ -873,8 +873,8 @@ class DotrinoTopbar extends HTMLElement {
         const note = p.login ? `<small class="note">${esc(p.login.address)}${p.login.volatile ? ' · ' + esc(t.onlyHere) : ''}</small>` : ''
         const dot = `<i class="wait-dot" data-testid="profile-waiting" role="img" aria-label="${esc(t.waiting)}" title="${esc(t.waiting)}"${this._waiting?.has(p.id) ? '' : ' hidden'}></i>`
         return p.current
-          ? `<div class="item" data-profile="${esc(p.id)}" aria-current="true"><img src="${esc(img)}" alt="" /><span>${esc(label)}${note}</span>${dot}<span class="mark" aria-hidden="true">✓</span></div>`
-          : `<button class="item" type="button" data-profile="${esc(p.id)}" data-switch="${esc(p.id)}"><img src="${esc(img)}" alt="" /><span>${esc(label)}${note}</span>${dot}</button>`
+          ? `<div class="item" data-profile="${esc(p.id)}" aria-current="true"><i class="av"><img src="${esc(img)}" alt="" />${dot}</i><span>${esc(label)}${note}</span><span class="mark" aria-hidden="true">✓</span></div>`
+          : `<button class="item" type="button" data-profile="${esc(p.id)}" data-switch="${esc(p.id)}"><i class="av"><img src="${esc(img)}" alt="" />${dot}</i><span>${esc(label)}${note}</span></button>`
       }).join('')
       // SALIR solo aparece cuando hay de dónde salir: la cuenta activa se abrió con una
       // contraseña. Para las demás no existe — de una cuenta tuya no se «sale».
@@ -1238,6 +1238,12 @@ class DotrinoTopbar extends HTMLElement {
         @keyframes dt-sync-spin { to { transform: rotate(360deg); } }
         @media (prefers-reduced-motion: reduce) { .prof-menu .item[disabled] .sync-ico { animation: none; } }
         .prof-menu .item img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+        /* El círculo de sin leer va SOBRE el avatar, como en el botón de perfil (dueño, 2026-12-18). */
+        .prof-menu .item .av { position: relative; display: inline-flex; flex: 0 0 auto; }
+        .prof-menu .item .av > .wait-dot {
+          position: absolute; right: -3px; top: -3px; width: 10px; height: 10px; pointer-events: none;
+          border: 2px solid var(--dotrino-topbar-dot-ring, #141028);
+        }
         .prof-menu .item span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .prof-menu .item .note { display: block; font-size: 11px; font-weight: 400; color: var(--dt-muted, #8ea0b8); overflow: hidden; text-overflow: ellipsis; }
         /* El ✓ del perfil activo, con su propio hueco: antes iba pegado al borde. */
